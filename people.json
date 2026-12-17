@@ -78,5 +78,173 @@
     "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ben_Cristovao_(Sep_2023)_(cropped).png?width=600",
     "source": "https://commons.wikimedia.org/wiki/File:Ben_Cristovao_(Sep_2023)_(cropped).png",
     "credit": "Show Jana Krause — CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/"
+  },
+  {
+    "name": "Markéta Irglová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mark%C3%A9ta_Irglov%C3%A1_2014.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Mark%C3%A9ta_Irglov%C3%A1_2014.jpg",
+    "credit": "Justin Higuchi — CC BY 2.0 — https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Marta Jandová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Marta_Jandov%C3%A1_(2023).jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Marta_Jandov%C3%A1_(2023).jpg",
+    "credit": "Jindřich Nosek (NoJin) — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "name": "Marta Kubišová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Marta_Kubi%C5%A1ov%C3%A1_2016.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Marta_Kubi%C5%A1ov%C3%A1_2016.jpg",
+    "credit": "David Sedlecký — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Zdeněk Svěrák",
+    "category": "Film",
+    "hint": "Film",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Zden%C4%9Bk_Sv%C4%9Br%C3%A1k_2022.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Zden%C4%9Bk_Sv%C4%9Br%C3%A1k_2022.jpg",
+    "credit": "David Sedlecký — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Karel Kryl",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Karel_Kryl_v_roce_1990.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Karel_Kryl_v_roce_1990.jpg",
+    "credit": "Josef Karas — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Iveta Bartošová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/IBartosova_20.9.2008.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:IBartosova_20.9.2008.jpg",
+    "credit": "David Sedlecký — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Hana Hegerová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hana_Hegerov%C3%A1,_foto_Jovan_Dezort_IMG_2624a_crop.JPG?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Hana_Hegerov%C3%A1,_foto_Jovan_Dezort_IMG_2624a_crop.JPG",
+    "credit": "Jovan Dezort — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Jaromír Nohavica",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Jaromir_Nohavica_in_Brno_March_9th_2010.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Jaromir_Nohavica_in_Brno_March_9th_2010.jpg",
+    "credit": "Kirk — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Ivan Mládek",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Ivan_Ml%C3%A1dek_Luxor_2013.JPG?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Ivan_Ml%C3%A1dek_Luxor_2013.JPG",
+    "credit": "David Sedlecký — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Marika Gombitová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/MG_Luxor_00_crop.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:MG_Luxor_00_crop.jpg",
+    "credit": "Gustont — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Václav Neckář",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Vaclav_Neckar.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Vaclav_Neckar.jpg",
+    "credit": "Kirk — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Dara Rolins",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Dara_Rolins_Praha.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Dara_Rolins_Praha.jpg",
+    "credit": "David Sedlecký — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Waldemar Matuška",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Oleg_Homola_Waldemar_Matuska_1980title.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Oleg_Homola_Waldemar_Matuska_1980title.jpg",
+    "credit": "Oleghomola — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Eva Pilarová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Evapilarova.JPG?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Evapilarova.JPG",
+    "credit": "Jakub Císař — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Hana Zagorová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hana_Zagorov%C3%A1_-_Show_Jana_Krause_(30._5._2014).png?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Hana_Zagorov%C3%A1_-_Show_Jana_Krause_(30._5._2014).png",
+    "credit": "Show Jana Krause, FTV Prima — CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/"
+  },
+  {
+    "name": "Petr Hapka",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/PetrHapka_FestivalFantazie.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:PetrHapka_FestivalFantazie.jpg",
+    "credit": "Vladimír Novotný, Wikipedia — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Miroslav Žbirka",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Miroslav_%C5%BDbirka_2018.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Miroslav_%C5%BDbirka_2018.jpg",
+    "credit": "David Sedlecký — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Richard Müller",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Richard_M%C3%BCller,_Theater_Hybernia,_tour_%C4%8Cierna_labu%C5%A5,_biela_vrana_07_(cropped).jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Richard_M%C3%BCller,_Theater_Hybernia,_tour_%C4%8Cierna_labu%C5%A5,_biela_vrana_07_(cropped).jpg",
+    "credit": "Jan Beránek — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "name": "Aneta Langerová",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Aneta_Langerov%C3%A1_(2022).jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Aneta_Langerov%C3%A1_(2022).jpg",
+    "credit": "Jindřich Nosek (NoJin) — CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "name": "Pavol Habera",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pavol_Habera_2.JPG?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Pavol_Habera_2.JPG",
+    "credit": "Ján Sokoly — CC BY 2.0 — https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "name": "Michal David",
+    "category": "Hudba CZ/SK",
+    "hint": "Hudba CZ/SK",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/DavidMic.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:DavidMic.jpg",
+    "credit": "Pejsek10 — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
   }
 ]
