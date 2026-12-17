@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "name": "Karel Gott",
+    "category": "Hudba CZ/SK",
+    "hint": "Zlatý hlas z Prahy",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Karel_Gott.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Karel_Gott.jpg",
+    "credit": "Fonael — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Lucie Bílá",
+    "category": "Hudba CZ/SK",
+    "hint": "Zpěvačka hitu Láska je láska",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Lucie_B%C3%ADl%C3%A1_(2011).jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Lucie_B%C3%ADl%C3%A1_(2011).jpg",
+    "credit": "David Sedlecký — CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "name": "Jaromír Jágr",
+    "category": "Sport",
+    "hint": "Hokejista s číslem 68",
+    "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Jarom%C3%ADr_J%C3%A1gr_2019.jpg?width=600",
+    "source": "https://commons.wikimedia.org/wiki/File:Jarom%C3%ADr_J%C3%A1gr_2019.jpg",
+    "credit": "David Sedlecký — CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+]
