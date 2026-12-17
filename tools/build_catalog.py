@@ -9,7 +9,7 @@ def get(url,params):
         except Exception:
             if i==2: raise
             time.sleep(5*(i+1))
-groups=[('Hudba CZ/SK','Q177220',True,200),('Hudba svět','Q177220',False,300),('Film','Q33999',True,200),('Film','Q33999',False,300),('Sport','Q2066131',False,300),('Hudba svět','Q130857',False,200)]
+groups=[('Hudba CZ/SK','Q177220',True,450),('Hudba svět','Q177220',False,550),('Film','Q33999',True,200),('Film','Q33999',False,500),('Sport','Q2066131',False,550),('DJ','Q130857',False,350),('Ostatní','Q82955',False,180)]
 out={}
 for category,occupation,local,limit in groups:
     region='FILTER EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }' if local else 'FILTER NOT EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }'
@@ -36,7 +36,7 @@ for category,occupation,local,limit in groups:
             import re,html
             artist=html.unescape(re.sub('<[^>]+>','',val('Artist')))
             key=row['person']['value']
-            out[key]={'name':row['personLabel']['value'],'category':category,'hint':category,'image':info['thumburl'],'source':info['descriptionurl'],'credit':artist+' — '+license}
+            out[key]={'name':row['personLabel']['value'],'category':category,'hint':category,'image':info['thumburl'],'source':info['descriptionurl'],'credit':artist+' — '+license+' — '+val('LicenseUrl')}
         time.sleep(1)
 if not out: raise SystemExit('No licensed candidates; existing catalog unchanged')
 Path('catalog-candidates.json').write_text(json.dumps(list(out.values()),ensure_ascii=False,indent=2))
