@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python tools/build_catalog.py
@@ -30,7 +30,7 @@ jobs:
           Path('review-batch.json').write_text(json.dumps(batch, ensure_ascii=False, indent=2))
           print(f'{len(batch)} candidates awaiting photo and license review; no automatic publication.')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: catalog-review
           path: review-batch.json
