@@ -9,7 +9,7 @@ def get(url,params):
         except Exception:
             if i==2: raise
             time.sleep(5*(i+1))
-groups=[('Hudba CZ/SK','Q177220',True,450),('Hudba svět','Q177220',False,550),('Film','Q33999',True,200),('Film','Q33999',False,500),('Sport','Q2066131',False,550),('DJ','Q130857',False,350),('Ostatní','Q82955',False,180)]
+groups=[('Film','Q33999',True,350),('Film','Q33999',False,900),('Film','Q10800557',False,350),('Ostatní','Q36180',False,250),('Ostatní','Q901',False,200),('Ostatní','Q1930187',False,200),('Ostatní','Q82955',False,200)]
 out={}
 for category,occupation,local,limit in groups:
     region='FILTER EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }' if local else 'FILTER NOT EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }'
