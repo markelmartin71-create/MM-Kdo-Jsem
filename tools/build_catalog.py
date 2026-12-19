@@ -67,12 +67,13 @@ def person_query(occupation,start,birth,limit,sport=None,local=False):
     occupations=' '.join('wd:'+x for x in occupation)
     extra=f'?item wdt:P641 wd:{sport} .' if sport else ''
     if local: extra+=' VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } ?item wdt:P27 ?country .'
-    return f'''SELECT ?item ?itemLabel ?itemAltLabel ?photo ?links WHERE {{
+    MIN_LINKS=15 if local else 35
+    return f'''SELECT ?item ?itemLabel ?itemAltLabel ?itemDescription ?photo ?links WHERE {{
       {{ SELECT DISTINCT ?item ?links WHERE {{
         VALUES ?occupation {{ {occupations} }}
         ?item wdt:P31 wd:Q5; wdt:P106 ?occupation; wdt:P18 ?any; wikibase:sitelinks ?links .
         ?cs schema:about ?item; schema:isPartOf <https://cs.wikipedia.org/> .
-        FILTER(?links >= 12)
+        FILTER(?links >= {MIN_LINKS})
         {extra}
         {datefilter(start,birth)}
       }} ORDER BY DESC(?links) LIMIT {limit} }}
@@ -89,7 +90,7 @@ def film_query():
         BIND(YEAR(?date) AS ?year) FILTER(?year >= 1950 && ?year <= {NOW})
       }} ORDER BY DESC(?links) LIMIT 750 }}
       ?item wdt:P161 ?actor . ?actor wdt:P18 ?photo; wikibase:sitelinks ?actorLinks .
-      FILTER(?actorLinks >= 8)
+      FILTER(?actorLinks >= 20)
       OPTIONAL {{ ?item wdt:P57 ?director }}
       SERVICE wikibase:label {{ bd:serviceParam wikibase:language "cs,en". }}
     }} ORDER BY DESC(?links) DESC(?actorLinks) LIMIT 4000'''
@@ -98,7 +99,7 @@ def group_query():
       {{ SELECT DISTINCT ?item ?links WHERE {{
         ?item wdt:P31/wdt:P279* wd:Q215380; wdt:P18 ?any; wikibase:sitelinks ?links; wdt:P571 ?formed .
         ?cs schema:about ?item; schema:isPartOf <https://cs.wikipedia.org/> .
-        FILTER(?links >= 20 && YEAR(?formed) <= {NOW})
+        FILTER(?links >= 35 && YEAR(?formed) <= {NOW})
         FILTER NOT EXISTS {{ ?item wdt:P576 ?ended . FILTER(YEAR(?ended) < 1980) }}
         FILTER(YEAR(?formed) >= 1980 || EXISTS {{ ?item wdt:P576 ?end . FILTER(YEAR(?end) >= 1980) }} || EXISTS {{ ?item wdt:P2032 ?end . FILTER(YEAR(?end) >= 1980) }})
       }} ORDER BY DESC(?links) LIMIT 400 }}
@@ -106,8 +107,11 @@ def group_query():
       SERVICE wikibase:label {{ bd:serviceParam wikibase:language "cs,en". }}
     }} ORDER BY DESC(?links)'''
 groups=[
+ ('Fotbal',lambda:person_query(['Q476028'],1990,1945,150,local=True)),
  ('Fotbal',lambda:person_query(['Q476028'],1990,1945,850)),
+ ('Hokej',lambda:person_query(['Q11774891'],1990,1945,150,local=True)),
  ('Hokej',lambda:person_query(['Q11774891'],1990,1945,850)),
+ ('Tenis',lambda:person_query(['Q10833314'],1990,1945,100,local=True)),
  ('Tenis',lambda:person_query(['Q10833314'],1990,1945,650)),
  ('Atletika',lambda:person_query(['Q11513337'],1990,1945,550,'Q542')),
  ('Hudba svět',lambda:person_query(['Q177220','Q639669','Q488205','Q753110','Q183945','Q36834','Q130857'],1980,1925,900)),
@@ -135,7 +139,7 @@ def main():
             name=val(row,'itemLabel')
             qid=val(row,'item').rsplit('/',1)[-1]
             if not name or re.fullmatch(r'Q\d+',name) or norm(name) in names or qid in ids or (category,photo['source']) in sources: continue
-            p={'name':name,'category':category,'hint':category,'wikidata':qid,**photo}
+            p={'name':name,'category':category,'hint':val(row,'itemDescription') or category,'wikidata':qid,**photo}
             if category=='Film':
                 actor=val(row,'actorLabel')
                 director=val(row,'directorLabel')
@@ -143,7 +147,7 @@ def main():
                 year=int(val(row,'year'))
                 if not 1950<=year<=NOW: continue
                 if not director or re.fullmatch(r'Q\d+',director): continue
-                p.update(year=year,question='Poznej film podle portrétu a nápovědy',hint=f'Rok {year} • režie: {director}',photoNote=f'Portrét: {actor} (nejde o filmový záběr)')
+                p.update(year=year,question='Poznej film podle portrétu a nápovědy',hint=f'Rok {year} • režie: {director} • účinkuje: {actor}',photoNote=f'Portrét: {actor} (nejde o filmový záběr)')
             else:
                 aliases=[a.strip() for a in val(row,'itemAltLabel').split(',') if a.strip() and norm(a.strip())!=norm(name)]
                 # Avoid automatically accepting ambiguous single-word aliases.
