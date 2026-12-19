@@ -4,68 +4,53 @@ on:
   push:
     paths:
       - '.github/workflows/catalog.yml'
+      - 'tools/build_catalog.py'
+      - 'tools/curated-seeds.json'
   schedule:
     - cron: '25 3 * * *'
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: catalog-candidates
+  group: catalog-candidates-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python tools/build_catalog.py
-      - name: Prepare review batch
+      - name: Validate staged app and catalog
         run: |
+          python -m py_compile tools/build_catalog.py
           python - <<'PY'
-          import json
-          from pathlib import Path
-          existing = json.loads(Path('people.json').read_text())
-          candidates = json.loads(Path('catalog-candidates.json').read_text())
-          names = {p['name'].casefold() for p in existing}
-          batch = [p for p in candidates if p['name'].casefold() not in names][:100]
-          Path('review-batch.json').write_text(json.dumps(batch, ensure_ascii=False, indent=2))
-          print(f'{len(batch)} candidates in review sample; automated metadata screening is not visual review.')
-          PY
-      - name: Merge licensed candidates into game catalog
-        run: |
-          python - <<'PY'
-          import json
+          import json, re, unicodedata
           from pathlib import Path
           from collections import Counter
-          p = Path('people.json')
-          existing = json.loads(p.read_text())
-          candidates = json.loads(Path('catalog-candidates.json').read_text())
-          caps = {'Hudba CZ/SK':300,'Hudba svět':350,'Film':400,'Sport':350,'DJ':200,'Ostatní':100}
-          counts = Counter(x['category'] for x in existing)
-          names = {x['name'].casefold() for x in existing}
-          for x in candidates:
-              c = x['category']
-              if counts[c] >= caps.get(c,0) or x['name'].casefold() in names: continue
-              if not x.get('credit') or not x.get('source') or not x.get('image'): continue
-              existing.append(x)
-              counts[c] += 1
-              names.add(x['name'].casefold())
-          p.write_text(json.dumps(existing,ensure_ascii=False,indent=2)+'\n')
-          print(dict(counts))
+          s=Path('index.html').read_text()
+          script=s.split('<script>',1)[1].split('</script>',1)[0]
+          Path('/tmp/mm-game.js').write_text(script)
+          categories=re.findall(r'<option>(.*?)</option>',s.split('<select id="cat">',1)[1].split('</select>',1)[0])
+          expected={'Všechny','Hudba CZ/SK','Hudba svět','České filmy','Fotbal','Hokej','Tenis','Atletika','DJ','Ostatní','Vlastní'}
+          assert set(categories)==expected and len(categories)==len(expected)
+          rows=json.loads(Path('people.json').read_text())
+          norm=lambda s: ''.join(c for c in unicodedata.normalize('NFD',s.casefold()) if not unicodedata.combining(c)).strip()
+          assert len({norm(x['name']) for x in rows})==len(rows)
+          assert len({x['source'] for x in rows})==len(rows)
+          assert all(x['category'] in expected and x.get('credit') and x.get('image') for x in rows)
+          print('Staged preview:',dict(Counter(x['category'] for x in rows)))
           PY
-      - name: Save expanded catalog
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add people.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Expand licensed game catalog"
-            git push
-          fi
-      - uses: actions/upload-artifact@v5
+          node --check /tmp/mm-game.js
+          node --check sw.js
+      - name: Collect and screen candidates
+        run: python tools/build_catalog.py
+      - name: Save review artifact only (no automatic publication)
+        uses: actions/upload-artifact@v5
         with:
-          name: catalog-review
-          path: review-batch.json
-          retention-days: 3
+          name: catalog-review-v2
+          path: |
+            catalog-candidates.json
+            catalog-report.json
+          retention-days: 14
