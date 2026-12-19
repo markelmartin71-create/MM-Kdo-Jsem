@@ -1,43 +1,155 @@
-import json, urllib.request, urllib.parse, time
+"""Collect high-recognition, freely licensed quiz candidates; no AI-generated art.
+Wikidata/Commons metadata screening is not a human visual review.
+"""
+import json, urllib.request, urllib.parse, time, re, html, unicodedata, collections, datetime
 from pathlib import Path
-UA='MM-Kdo-Jsem/1.0 (https://github.com/markelmartin71-create/MM-Kdo-Jsem)'
+UA='MM-Kdo-Jsem/2.0 (https://github.com/markelmartin71-create/MM-Kdo-Jsem)'
+ROOT=Path(__file__).resolve().parents[1]
+CAPS=json.loads((ROOT/'tools/catalog_targets.json').read_text())
+NOW=datetime.date.today().year
+LICENSES={'Public domain','CC0','CC BY 4.0','CC BY 3.0','CC BY 2.5','CC BY 2.0','CC BY-SA 4.0','CC BY-SA 3.0','CC BY-SA 2.5','CC BY-SA 2.0'}
 def get(url,params):
-    req=urllib.request.Request(url+'?'+urllib.parse.urlencode(params),headers={'User-Agent':UA})
+    req=urllib.request.Request(url+'?'+urllib.parse.urlencode(params),headers={'User-Agent':UA,'Accept':'application/json'})
     for i in range(3):
         try:
-            with urllib.request.urlopen(req,timeout=90) as r: return json.load(r)
-        except Exception:
+            with urllib.request.urlopen(req,timeout=80) as r: return json.load(r)
+        except Exception as e:
             if i==2: raise
             time.sleep(5*(i+1))
-groups=[('Film','Q33999',True,350),('Film','Q33999',False,900),('Film','Q10800557',False,350),('Ostatní','Q36180',False,250),('Ostatní','Q901',False,200),('Ostatní','Q1930187',False,200),('Ostatní','Q82955',False,200)]
-out={}
-for category,occupation,local,limit in groups:
-    region='FILTER EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }' if local else 'FILTER NOT EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }'
-    query='SELECT ?person ?personLabel ?photo ?links WHERE { ?person wdt:P31 wd:Q5; wdt:P106 wd:'+occupation+'; wdt:P18 ?photo; wikibase:sitelinks ?links. '+region+' SERVICE wikibase:label { bd:serviceParam wikibase:language "cs,en". } } ORDER BY DESC(?links) LIMIT '+str(limit)
-    try: rows=get('https://query.wikidata.org/sparql',{'query':query,'format':'json'})['results']['bindings']
-    except Exception as e:
-        print(category,e); continue
+def query(q):
+    return get('https://query.wikidata.org/sparql',{'query':q,'format':'json'})['results']['bindings']
+def val(row,k): return row.get(k,{}).get('value','')
+def norm(s): return ''.join(c for c in unicodedata.normalize('NFKD',s.casefold()) if not unicodedata.combining(c)).strip()
+def clean(s): return html.unescape(re.sub('<[^>]+>','',s)).strip()
+def filetitle(url): return 'File:'+urllib.parse.unquote(url.rsplit('/',1)[-1]).replace('_',' ')
+def photos(rows):
     for start in range(0,len(rows),20):
         batch=rows[start:start+20]
-        titles=['File:'+urllib.parse.unquote(x['photo']['value'].split('/')[-1]) for x in batch]
-        try: data=get('https://commons.wikimedia.org/w/api.php',{'action':'query','format':'json','titles':'|'.join(titles),'prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':600,'redirects':1})
+        titles=list(dict.fromkeys(filetitle(val(r,'photo')) for r in batch if val(r,'photo')))
+        if not titles: continue
+        try:
+            d=get('https://commons.wikimedia.org/w/api.php',{'action':'query','format':'json','titles':'|'.join(titles),'prop':'imageinfo','iiprop':'url|extmetadata|mime','iiurlwidth':600,'redirects':1})['query']
         except Exception as e:
-            print(e); continue
-        pages={p['title'].replace('_',' '):p for p in data['query']['pages'].values()}
-        for row,title in zip(batch,titles):
-            page=pages.get(title.replace('_',' '),{})
-            info=page.get('imageinfo',[{}])[0]
+            print('Commons batch failed:',e,flush=True); continue
+        pages={p['title'].replace('_',' '):p for p in d['pages'].values()}
+        redirects={p['from'].replace('_',' '):p['to'].replace('_',' ') for p in d.get('normalized',[])+d.get('redirects',[])}
+        for r in batch:
+            t=filetitle(val(r,'photo'))
+            for _ in range(3): t=redirects.get(t,t)
+            info=pages.get(t,{}).get('imageinfo',[{}])[0]
             m=info.get('extmetadata',{})
-            val=lambda k:m.get(k,{}).get('value','')
-            license=val('LicenseShortName')
-            if not (license in ('Public domain','CC0','CC BY 4.0','CC BY 3.0','CC BY 2.0','CC BY-SA 4.0','CC BY-SA 3.0','CC BY-SA 2.0')): continue
-            if 'AI-generated' in val('Categories') or 'AI generated' in val('Categories'): continue
-            if not info.get('thumburl'): continue
-            import re,html
-            artist=html.unescape(re.sub('<[^>]+>','',val('Artist')))
-            key=row['person']['value']
-            out[key]={'name':row['personLabel']['value'],'category':category,'hint':category,'image':info['thumburl'],'source':info['descriptionurl'],'credit':artist+' — '+license+' — '+val('LicenseUrl')}
+            meta=lambda k:m.get(k,{}).get('value','')
+            license=meta('LicenseShortName')
+            evidence=' '.join([t,meta('Categories'),meta('ImageDescription'),meta('ObjectName')]).casefold()
+            if license not in LICENSES or not info.get('thumburl') or not info.get('descriptionurl'): continue
+            if info.get('mime') not in ('image/jpeg','image/png','image/webp'): continue
+            if re.search(r'ai[- ]generated|artificial intelligence generated|midjourney|stable diffusion|dall.e|generated by ai|deepfake|computer.generated|illustrations|drawings|paintings|caricatures|statues|wax figures|screenshots of video games',evidence): continue
+            author=clean(meta('Artist'))
+            if not author: continue
+            yield r,{'image':info['thumburl'],'source':info['descriptionurl'],'credit':author+' — '+license+' — '+meta('LicenseUrl'),'license':license}
         time.sleep(1)
-if not out: raise SystemExit('No licensed candidates; existing catalog unchanged')
-Path('catalog-candidates.json').write_text(json.dumps(list(out.values()),ensure_ascii=False,indent=2))
-print('Candidates requiring human photo review:',len(out))
+def datefilter(start, birth):
+    # For older subjects require dated career/award/team evidence; for younger subjects
+    # require the occupation and a birth cohort compatible with the requested era.
+    return f'''
+    ?item wdt:P569 ?born .
+    FILTER(YEAR(?born) >= {birth} && YEAR(?born) <= {NOW-15})
+    FILTER NOT EXISTS {{ ?item wdt:P570 ?dead . FILTER(YEAR(?dead) < {start}) }}
+    FILTER NOT EXISTS {{ ?item wdt:P2032 ?ended . FILTER(YEAR(?ended) < {start}) }}
+    FILTER(YEAR(?born) >= {start-18} ||
+       EXISTS {{ ?item wdt:P2032 ?end . FILTER(YEAR(?end) >= {start}) }} ||
+       EXISTS {{ ?item wdt:P2031 ?begin . FILTER(YEAR(?begin) >= {start}) }} ||
+       EXISTS {{ ?item p:P166/pq:P585 ?award . FILTER(YEAR(?award) >= {start}) }} ||
+       EXISTS {{ ?item p:P54 ?team . {{ ?team pq:P580 ?date }} UNION {{ ?team pq:P582 ?date }} FILTER(YEAR(?date) >= {start}) }} ||
+       EXISTS {{ ?item wdt:P1344/wdt:P585 ?event . FILTER(YEAR(?event) >= {start}) }})
+    '''
+def person_query(occupation,start,birth,limit,sport=None,local=False):
+    occupations=' '.join('wd:'+x for x in occupation)
+    extra=f'?item wdt:P641 wd:{sport} .' if sport else ''
+    if local: extra+=' VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } ?item wdt:P27 ?country .'
+    return f'''SELECT ?item ?itemLabel ?itemAltLabel ?photo ?links WHERE {{
+      {{ SELECT DISTINCT ?item ?links WHERE {{
+        VALUES ?occupation {{ {occupations} }}
+        ?item wdt:P31 wd:Q5; wdt:P106 ?occupation; wdt:P18 ?any; wikibase:sitelinks ?links .
+        ?cs schema:about ?item; schema:isPartOf <https://cs.wikipedia.org/> .
+        FILTER(?links >= 12)
+        {extra}
+        {datefilter(start,birth)}
+      }} ORDER BY DESC(?links) LIMIT {limit} }}
+      ?item wdt:P18 ?photo .
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "cs,en". }}
+    }} ORDER BY DESC(?links)'''
+def film_query():
+    # Film title and year from Wikidata, actor/director portrait used as an explicit clue.
+    return f'''SELECT ?item ?itemLabel ?year ?actor ?actorLabel ?photo ?directorLabel ?links WHERE {{
+      {{ SELECT DISTINCT ?item ?year ?links WHERE {{
+        VALUES ?country {{ wd:Q213 wd:Q33946 }}
+        ?item wdt:P31/wdt:P279* wd:Q11424; wdt:P495 ?country; wdt:P577 ?date; wikibase:sitelinks ?links .
+        ?cs schema:about ?item; schema:isPartOf <https://cs.wikipedia.org/> .
+        BIND(YEAR(?date) AS ?year) FILTER(?year >= 1950 && ?year <= {NOW})
+      }} ORDER BY DESC(?links) LIMIT 750 }}
+      ?item wdt:P161 ?actor . ?actor wdt:P18 ?photo; wikibase:sitelinks ?actorLinks .
+      FILTER(?actorLinks >= 8)
+      OPTIONAL {{ ?item wdt:P57 ?director }}
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "cs,en". }}
+    }} ORDER BY DESC(?links) DESC(?actorLinks) LIMIT 4000'''
+def group_query():
+    return f'''SELECT ?item ?itemLabel ?photo ?links WHERE {{
+      {{ SELECT DISTINCT ?item ?links WHERE {{
+        ?item wdt:P31/wdt:P279* wd:Q215380; wdt:P18 ?any; wikibase:sitelinks ?links; wdt:P571 ?formed .
+        ?cs schema:about ?item; schema:isPartOf <https://cs.wikipedia.org/> .
+        FILTER(?links >= 20 && YEAR(?formed) <= {NOW})
+        FILTER NOT EXISTS {{ ?item wdt:P576 ?ended . FILTER(YEAR(?ended) < 1980) }}
+        FILTER(YEAR(?formed) >= 1980 || EXISTS {{ ?item wdt:P576 ?end . FILTER(YEAR(?end) >= 1980) }} || EXISTS {{ ?item wdt:P2032 ?end . FILTER(YEAR(?end) >= 1980) }})
+      }} ORDER BY DESC(?links) LIMIT 400 }}
+      ?item wdt:P18 ?photo .
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "cs,en". }}
+    }} ORDER BY DESC(?links)'''
+groups=[
+ ('Fotbal',lambda:person_query(['Q476028'],1990,1945,850)),
+ ('Hokej',lambda:person_query(['Q11774891'],1990,1945,850)),
+ ('Tenis',lambda:person_query(['Q10833314'],1990,1945,650)),
+ ('Atletika',lambda:person_query(['Q11513337'],1990,1945,550,'Q542')),
+ ('Hudba svět',lambda:person_query(['Q177220','Q639669','Q488205','Q753110','Q183945','Q36834','Q130857'],1980,1925,900)),
+ ('Hudba svět',group_query),
+ ('Ostatní',lambda:person_query(['Q33999','Q10800557','Q947873','Q82955','Q1930187','Q36180','Q901'],1985,1930,900)),
+ ('Ostatní',lambda:person_query(['Q33999','Q10800557','Q947873','Q82955','Q1930187','Q36180','Q901'],1985,1930,500,local=True)),
+ ('Film',film_query)]
+def main():
+    path=ROOT/'people.json'
+    existing=json.loads(path.read_text())
+    counts=collections.Counter(p['category'] for p in existing)
+    names={norm(p['name']) for p in existing}
+    ids={p.get('wikidata') for p in existing if p.get('wikidata')}
+    sources={(p['category'],p['source']) for p in existing}
+    # Keep one image per category, but allow a portrait in film and personality categories.
+    added=[]
+    for category,make in groups:
+        if counts[category]>=CAPS[category]: continue
+        try: rows=query(make())
+        except Exception as e:
+            print(category,'Wikidata query failed:',e,flush=True); continue
+        print(category,'rows:',len(rows),flush=True)
+        for row,photo in photos(rows):
+            if counts[category]>=CAPS[category]: break
+            name=val(row,'itemLabel')
+            qid=val(row,'item').rsplit('/',1)[-1]
+            if not name or re.fullmatch(r'Q\d+',name) or norm(name) in names or qid in ids or (category,photo['source']) in sources: continue
+            p={'name':name,'category':category,'hint':category,'wikidata':qid,**photo}
+            if category=='Film':
+                actor=val(row,'actorLabel')
+                director=val(row,'directorLabel')
+                if not actor or re.fullmatch(r'Q\d+',actor): continue
+                year=int(val(row,'year'))
+                if not 1950<=year<=NOW: continue
+                if not director or re.fullmatch(r'Q\d+',director): continue
+                p.update(year=year,question='Poznej film podle portrétu a nápovědy',hint=f'Rok {year} • režie: {director}',photoNote=f'Portrét: {actor} (nejde o filmový záběr)')
+            else:
+                aliases=[a.strip() for a in val(row,'itemAltLabel').split(',') if a.strip() and norm(a.strip())!=norm(name)]
+                # Avoid automatically accepting ambiguous single-word aliases.
+                p['aliases']=[a for a in aliases if len(a.split())>=2][:6]
+            added.append(p); names.add(norm(name)); ids.add(qid); sources.add((category,photo['source'])); counts[category]+=1
+        print(category,'total:',counts[category],flush=True)
+    (ROOT/'catalog-candidates.json').write_text(json.dumps(added,ensure_ascii=False,indent=2)+'\n')
+    print('Metadata-screened candidates (not visually reviewed):',len(added),dict(counts),flush=True)
+if __name__=='__main__': main()

@@ -1,9 +1,13 @@
-name: Catalog candidates
+name: Catalog expansion and validation
 on:
   workflow_dispatch:
   push:
     paths:
       - '.github/workflows/catalog.yml'
+      - 'tools/build_catalog.py'
+      - 'tools/catalog_targets.json'
+      - 'index.html'
+      - 'people.json'
   schedule:
     - cron: '25 3 * * *'
 permissions:
@@ -14,58 +18,41 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Validate game and current catalog
+        run: |
+          python tools/validate_catalog.py
+          node --check /tmp/mm-game.js
+          node --check sw.js
+          python -m py_compile tools/build_catalog.py
       - run: python tools/build_catalog.py
-      - name: Prepare review batch
+      - name: Merge screened candidates
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          existing = json.loads(Path('people.json').read_text())
-          candidates = json.loads(Path('catalog-candidates.json').read_text())
-          names = {p['name'].casefold() for p in existing}
-          batch = [p for p in candidates if p['name'].casefold() not in names][:100]
-          Path('review-batch.json').write_text(json.dumps(batch, ensure_ascii=False, indent=2))
-          print(f'{len(batch)} candidates in review sample; automated metadata screening is not visual review.')
-          PY
-      - name: Merge licensed candidates into game catalog
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          from collections import Counter
           p = Path('people.json')
           existing = json.loads(p.read_text())
           candidates = json.loads(Path('catalog-candidates.json').read_text())
-          caps = {'Hudba CZ/SK':300,'Hudba svět':350,'Film':400,'Sport':350,'DJ':200,'Ostatní':100}
-          counts = Counter(x['category'] for x in existing)
-          names = {x['name'].casefold() for x in existing}
-          for x in candidates:
-              c = x['category']
-              if counts[c] >= caps.get(c,0) or x['name'].casefold() in names: continue
-              if not x.get('credit') or not x.get('source') or not x.get('image'): continue
-              existing.append(x)
-              counts[c] += 1
-              names.add(x['name'].casefold())
-          p.write_text(json.dumps(existing,ensure_ascii=False,indent=2)+'\n')
-          print(dict(counts))
+          p.write_text(json.dumps(existing+candidates,ensure_ascii=False,indent=2)+'\n')
           PY
-      - name: Save expanded catalog
+          python tools/validate_catalog.py
+      - uses: actions/upload-artifact@v5
+        with:
+          name: catalog-review
+          path: catalog-candidates.json
+          retention-days: 7
+      - name: Publish expanded catalog
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add people.json
           if ! git diff --cached --quiet; then
-            git commit -m "Expand licensed game catalog"
+            git commit -m "Expand screened quiz catalog"
             git push
           fi
-      - uses: actions/upload-artifact@v5
-        with:
-          name: catalog-review
-          path: review-batch.json
-          retention-days: 3
