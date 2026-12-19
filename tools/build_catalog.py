@@ -1,43 +1,91 @@
-import json, urllib.request, urllib.parse, time
+"""Build review candidates only. Never publish unreviewed photographs."""
+import collections, html, json, re, time, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
-UA='MM-Kdo-Jsem/1.0 (https://github.com/markelmartin71-create/MM-Kdo-Jsem)'
+UA='MM-Kdo-Jsem/2.0 (https://github.com/markelmartin71-create/MM-Kdo-Jsem)'
+CAPS={'Fotbal':300,'Hokej':250,'Tenis':200,'Atletika':150,'České filmy':400,'Hudba svět':400,'Ostatní':300}
+START={'Fotbal':1990,'Hokej':1990,'Tenis':1990,'Atletika':1990,'České filmy':1950,'Hudba svět':1980,'Ostatní':1985}
+LICENSES={'Public domain','CC0','CC BY 4.0','CC BY 3.0','CC BY 2.0','CC BY-SA 4.0','CC BY-SA 3.0','CC BY-SA 2.0'}
+COMMONS='https://commons.wikimedia.org/w/api.php'
+WD='https://query.wikidata.org/sparql'
 def get(url,params):
-    req=urllib.request.Request(url+'?'+urllib.parse.urlencode(params),headers={'User-Agent':UA})
+    req=urllib.request.Request(url+'?'+urllib.parse.urlencode(params),headers={'User-Agent':UA,'Accept':'application/json'})
     for i in range(3):
         try:
-            with urllib.request.urlopen(req,timeout=90) as r: return json.load(r)
+            with urllib.request.urlopen(req,timeout=60) as r: return json.load(r)
         except Exception:
             if i==2: raise
             time.sleep(5*(i+1))
-groups=[('Film','Q33999',True,350),('Film','Q33999',False,900),('Film','Q10800557',False,350),('Ostatní','Q36180',False,250),('Ostatní','Q901',False,200),('Ostatní','Q1930187',False,200),('Ostatní','Q82955',False,200)]
-out={}
-for category,occupation,local,limit in groups:
-    region='FILTER EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }' if local else 'FILTER NOT EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }'
-    query='SELECT ?person ?personLabel ?photo ?links WHERE { ?person wdt:P31 wd:Q5; wdt:P106 wd:'+occupation+'; wdt:P18 ?photo; wikibase:sitelinks ?links. '+region+' SERVICE wikibase:label { bd:serviceParam wikibase:language "cs,en". } } ORDER BY DESC(?links) LIMIT '+str(limit)
-    try: rows=get('https://query.wikidata.org/sparql',{'query':query,'format':'json'})['results']['bindings']
-    except Exception as e:
-        print(category,e); continue
+def norm(s):
+    return ''.join(c for c in unicodedata.normalize('NFD',s.casefold()) if not unicodedata.combining(c)).strip()
+def clean(s): return html.unescape(re.sub('<[^>]+>',' ',s)).strip()
+def titlekey(s): return s.replace('_',' ').strip().casefold()
+def filename(url): return urllib.parse.unquote(urllib.parse.urlsplit(url).path.split('/')[-1]).replace('_',' ')
+def verify(rows):
     for start in range(0,len(rows),20):
         batch=rows[start:start+20]
-        titles=['File:'+urllib.parse.unquote(x['photo']['value'].split('/')[-1]) for x in batch]
-        try: data=get('https://commons.wikimedia.org/w/api.php',{'action':'query','format':'json','titles':'|'.join(titles),'prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':600,'redirects':1})
+        titles=['File:'+r['file'] for r in batch]
+        try:
+            q=get(COMMONS,{'action':'query','format':'json','titles':'|'.join(titles),'prop':'imageinfo|categories','cllimit':'max','iiprop':'url|extmetadata|mime','iiurlwidth':600,'redirects':1})['query']
         except Exception as e:
-            print(e); continue
-        pages={p['title'].replace('_',' '):p for p in data['query']['pages'].values()}
+            print('Commons batch failed:',e); continue
+        redirects={titlekey(x['from']):titlekey(x['to']) for x in q.get('normalized',[])+q.get('redirects',[])}
+        pages={titlekey(p['title']):p for p in q['pages'].values()}
         for row,title in zip(batch,titles):
-            page=pages.get(title.replace('_',' '),{})
+            k=titlekey(title)
+            for _ in range(4):
+                if k not in redirects: break
+                k=redirects[k]
+            page=pages.get(k,{})
             info=page.get('imageinfo',[{}])[0]
             m=info.get('extmetadata',{})
-            val=lambda k:m.get(k,{}).get('value','')
+            val=lambda key:m.get(key,{}).get('value','')
             license=val('LicenseShortName')
-            if not (license in ('Public domain','CC0','CC BY 4.0','CC BY 3.0','CC BY 2.0','CC BY-SA 4.0','CC BY-SA 3.0','CC BY-SA 2.0')): continue
-            if 'AI-generated' in val('Categories') or 'AI generated' in val('Categories'): continue
-            if not info.get('thumburl'): continue
-            import re,html
-            artist=html.unescape(re.sub('<[^>]+>','',val('Artist')))
-            key=row['person']['value']
-            out[key]={'name':row['personLabel']['value'],'category':category,'hint':category,'image':info['thumburl'],'source':info['descriptionurl'],'credit':artist+' — '+license+' — '+val('LicenseUrl')}
+            tags=' '.join([val('Categories'),val('ImageDescription'),page.get('title','')]+[c['title'] for c in page.get('categories',[])])
+            if re.search(r'AI[- ]generated|artificial intelligence generated|midjourney|stable diffusion|DALL.E|generated by AI',tags,re.I): continue
+            if license not in LICENSES or info.get('mime') not in ('image/jpeg','image/png','image/webp'): continue
+            artist=clean(val('Artist'))
+            if not artist and license not in ('Public domain','CC0'): continue
+            if license.startswith('CC BY') and not val('LicenseUrl'): continue
+            if not info.get('thumburl') or not info.get('descriptionurl'): continue
+            if not row.get('name') or re.fullmatch(r'Q\d+',row['name']): continue
+            out={k:v for k,v in row.items() if k!='file'}
+            out.update(image=info['thumburl'],source=info['descriptionurl'],credit=' — '.join(x for x in [artist,license,val('LicenseUrl')] if x),license=license,reviewStatus='pending-visual-and-period-review')
+            yield out
         time.sleep(1)
-if not out: raise SystemExit('No licensed candidates; existing catalog unchanged')
-Path('catalog-candidates.json').write_text(json.dumps(list(out.values()),ensure_ascii=False,indent=2))
-print('Candidates requiring human photo review:',len(out))
+def discover(category,occupation,local,limit):
+    region='FILTER EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }' if local else 'FILTER NOT EXISTS { ?person wdt:P27 ?country . VALUES ?country { wd:Q213 wd:Q214 wd:Q33946 } }'
+    # Birth dates and career end are candidate filters, not proof of activity in the requested period.
+    earliest={'Fotbal':1950,'Hokej':1950,'Tenis':1950,'Atletika':1950,'Hudba svět':1920,'Ostatní':1920}[category]
+    query='SELECT DISTINCT ?person ?personLabel ?photo ?links WHERE { ?person wdt:P31 wd:Q5; wdt:P106 wd:'+occupation+'; wdt:P18 ?photo; wdt:P569 ?birth; wikibase:sitelinks ?links. FILTER(YEAR(?birth)>='+str(earliest)+') FILTER(?links >= '+('8' if local else '25')+') FILTER NOT EXISTS { ?person wdt:P570 ?death . FILTER(YEAR(?death)<'+str(START[category])+') } FILTER NOT EXISTS { ?person wdt:P2032 ?end . FILTER(YEAR(?end)<'+str(START[category])+') } '+region+' SERVICE wikibase:label { bd:serviceParam wikibase:language "cs,en". } } ORDER BY DESC(?links) LIMIT '+str(limit)
+    rows=get(WD,{'query':query,'format':'json'})['results']['bindings']
+    return [dict(name=r['personLabel']['value'],category=category,hint=category,file=filename(r['photo']['value']),entity=r['person']['value'],periodStart=START[category],sitelinks=int(r['links']['value'])) for r in rows]
+def films():
+    query='SELECT DISTINCT ?film ?filmLabel ?photo ?year ?links WHERE { ?film wdt:P31/wdt:P279* wd:Q11424; wdt:P495 ?country; wdt:P577 ?date; wdt:P18 ?photo; wikibase:sitelinks ?links. VALUES ?country { wd:Q213 wd:Q33946 } BIND(YEAR(?date) AS ?year) FILTER(?year>=1950 && ?year<=YEAR(NOW())) SERVICE wikibase:label { bd:serviceParam wikibase:language "cs,en". } } ORDER BY DESC(?links) LIMIT 800'
+    rows=get(WD,{'query':query,'format':'json'})['results']['bindings']
+    return [dict(name=r['filmLabel']['value'],category='České filmy',hint='Rok uvedení: '+r['year']['value'],file=filename(r['photo']['value']),entity=r['film']['value'],year=int(r['year']['value']),periodStart=1950) for r in rows]
+def main():
+    seeds=json.loads(Path('tools/curated-seeds.json').read_text())
+    rows=[dict(name=x['name'],category=x['category'],hint=x['hint'],file=filename(x['source']),periodStart=START[x['category']],curated=True) for x in seeds if x.get('source')]
+    for r in rows:
+        if r['file'].startswith('File:'): r['file']=r['file'][5:]
+    groups=[('Fotbal','Q937857'),('Hokej','Q11774891'),('Tenis','Q10833314'),('Atletika','Q11513337'),('Hudba svět','Q177220'),('Hudba svět','Q639669'),('Ostatní','Q33999'),('Ostatní','Q10800557'),('Ostatní','Q1930187')]
+    for category,occupation in groups:
+        for local in ([False] if category=='Hudba svět' else [True,False]):
+            try: rows.extend(discover(category,occupation,local,100 if local else CAPS[category]*2))
+            except Exception as e: print('Discovery failed:',category,occupation,local,e)
+    try: rows.extend(films())
+    except Exception as e: print('Film discovery failed:',e)
+    seen=set(); unique=[]
+    for r in rows:
+        k=(r['category'],norm(r['name']))
+        if k not in seen: seen.add(k); unique.append(r)
+    counts=collections.Counter(); names=set(); sources=set(); out=[]
+    for x in verify(unique):
+        c=x['category']; n=norm(x['name']); source=x['source']
+        if counts[c]>=CAPS[c] or n in names or source in sources: continue
+        counts[c]+=1; names.add(n); sources.add(source); out.append(x)
+    if not out: raise SystemExit('No licensed candidates')
+    Path('catalog-candidates.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+    Path('catalog-report.json').write_text(json.dumps({'targets':CAPS,'metadataScreened':dict(counts),'visualReviewApproved':0,'missing':{c:CAPS[c]-counts[c] for c in CAPS}},ensure_ascii=False,indent=2)+'\n')
+    print('Metadata-screened candidates; visual and period review still required:',dict(counts))
+if __name__=='__main__': main()
